@@ -16,6 +16,7 @@ import { z } from 'zod';
 import type { AuthUser } from '../auth/auth.types.js';
 import { Roles } from '../auth/roles.policy.js';
 import { GymService, type GymUpdate } from './gym.service.js';
+import { PlacesService } from './places.service.js';
 
 const updateSchema = z
   .object({
@@ -35,7 +36,33 @@ const updateSchema = z
 
 @Controller('gym')
 export class GymController {
-  constructor(private readonly gym: GymService) {}
+  constructor(
+    private readonly gym: GymService,
+    private readonly places: PlacesService,
+  ) {}
+
+  @Can(Roles, 'admin')
+  @Get('places')
+  async searchPlaces(
+    @Query({
+      schema: z.object({
+        q: z.string().trim().min(3).max(200),
+        lat: z.coerce.number().min(-90).max(90).optional(),
+        lng: z.coerce.number().min(-180).max(180).optional(),
+      }),
+    })
+    query: {
+      q: string;
+      lat?: number;
+      lng?: number;
+    },
+  ) {
+    const near =
+      query.lat !== undefined && query.lng !== undefined
+        ? { lat: query.lat, lng: query.lng }
+        : undefined;
+    return this.places.search(query.q, near);
+  }
 
   @Public()
   @Get('info')
