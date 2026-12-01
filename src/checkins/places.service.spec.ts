@@ -31,6 +31,33 @@ describe('PlacesService', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it('turns coordinates into an address', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response(JSON.stringify(result)));
+    const places = new PlacesService(fetchMock as unknown as typeof fetch);
+    expect(await places.reverse(6.44741, 3.45529)).toEqual({
+      name: 'Fitness Gym',
+      address: result.display_name,
+      lat: 6.44741,
+      lng: 3.45529,
+    });
+    expect(String(fetchMock.mock.calls[0][0])).toContain(
+      '/reverse?lat=6.44741',
+    );
+  });
+
+  it('returns null when there is no address at that point', async () => {
+    const places = new PlacesService(
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response(JSON.stringify({ error: 'Unable to geocode' })),
+        ) as unknown as typeof fetch,
+    );
+    expect(await places.reverse(0, 0)).toBeNull();
+  });
+
   it('reports the provider being down as 503', async () => {
     const places = new PlacesService(
       vi

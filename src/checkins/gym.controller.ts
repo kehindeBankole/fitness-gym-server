@@ -64,6 +64,23 @@ export class GymController {
     return this.places.search(query.q, near);
   }
 
+  @Can(Roles, 'admin')
+  @Get('places/reverse')
+  reversePlace(
+    @Query({
+      schema: z.object({
+        lat: z.coerce.number().min(-90).max(90),
+        lng: z.coerce.number().min(-180).max(180),
+      }),
+    })
+    query: {
+      lat: number;
+      lng: number;
+    },
+  ) {
+    return this.places.reverse(query.lat, query.lng);
+  }
+
   @Public()
   @Get('info')
   async info() {
