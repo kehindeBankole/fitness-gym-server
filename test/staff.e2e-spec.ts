@@ -30,11 +30,13 @@ describe('Staff accounts', () => {
       mustChangePassword: true,
       createdBy: { name: 'Ada Admin' },
     });
-    const femi = await login(
-      app,
-      'femi@example.com',
-      res.body.temporaryPassword,
+    expect(res.body.temporaryPassword).toMatch(
+      /^[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/,
     );
+    const typedLoosely = res.body.temporaryPassword
+      .replaceAll('-', ' ')
+      .toLowerCase();
+    const femi = await login(app, 'femi@example.com', typedLoosely);
     const me = await http.get('/me').set('Authorization', femi).expect(200);
     expect(me.body.user.mustChangePassword).toBe(true);
 

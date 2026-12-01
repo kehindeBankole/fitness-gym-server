@@ -4,6 +4,7 @@ import { InjectDrizzle } from '@nestjs/drizzle';
 import { eq, sql } from 'drizzle-orm';
 import type { Database } from '../db/database.js';
 import { fieldError } from '../common/field-errors.js';
+import { normaliseOneTimePassword } from './one-time-password.js';
 import { users } from '../db/schema.js';
 import { CONSENT_VERSION, type SignupInput } from './auth.schemas.js';
 import type { AuthUser } from './auth.types.js';
@@ -65,7 +66,7 @@ export class AuthService {
       .select()
       .from(users)
       .where(eq(users.email, email));
-    const valid = await this.hasher.verify(password, user?.passwordHash);
+    const valid = await this.passwordMatches(password, user);
     if (!valid || !user || user.status !== 'active') return null;
     await this.db
       .update(users)
@@ -79,6 +80,16 @@ export class AuthService {
     };
   }
 
+  private passwordMatches(
+    input: string,
+    user?: { passwordHash: string | null; mustChangePassword: boolean },
+  ) {
+    const candidate = user?.mustChangePassword
+      ? normaliseOneTimePassword(input)
+      : input;
+    return this.hasher.verify(candidate, user?.passwordHash);
+  }
+
   async changePassword(
     userId: string,
     current: string,
@@ -88,7 +99,7 @@ export class AuthService {
       .select()
       .from(users)
       .where(eq(users.id, userId));
-    if (!(await this.hasher.verify(current, user?.passwordHash))) return false;
+    if (!(await this.passwordMatches(current, user))) return false;
     await this.db
       .update(users)
       .set({

@@ -1,4 +1,3 @@
-import { randomBytes } from 'node:crypto';
 import {
   ConflictException,
   HttpStatus,
@@ -12,6 +11,10 @@ import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, asc, count, eq, inArray, ne } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { isUniqueViolation } from '../auth/auth.service.js';
+import {
+  normaliseOneTimePassword,
+  oneTimePassword,
+} from '../auth/one-time-password.js';
 import { fieldError } from '../common/field-errors.js';
 import type { Database } from '../db/database.js';
 import { users } from '../db/schema.js';
@@ -19,10 +22,6 @@ import { users } from '../db/schema.js';
 export type StaffRole = 'staff' | 'admin';
 
 const staffRoles = inArray(users.role, ['staff', 'admin']);
-
-function temporaryPassword(): string {
-  return randomBytes(9).toString('base64url');
-}
 
 @Injectable()
 export class StaffService {
@@ -79,13 +78,15 @@ export class StaffService {
     },
     actorId: string,
   ) {
-    const password = temporaryPassword();
+    const password = oneTimePassword();
     try {
       const [user] = await this.db
         .insert(users)
         .values({
           ...input,
-          passwordHash: await this.hasher.hash(password),
+          passwordHash: await this.hasher.hash(
+            normaliseOneTimePassword(password),
+          ),
           mustChangePassword: true,
           createdBy: actorId,
           roleSetBy: actorId,
@@ -125,11 +126,13 @@ export class StaffService {
 
   async resetPassword(id: string, actorId: string) {
     await this.find(id);
-    const password = temporaryPassword();
+    const password = oneTimePassword();
     await this.db
       .update(users)
       .set({
-        passwordHash: await this.hasher.hash(password),
+        passwordHash: await this.hasher.hash(
+          normaliseOneTimePassword(password),
+        ),
         mustChangePassword: true,
       })
       .where(eq(users.id, id));
