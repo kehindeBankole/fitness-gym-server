@@ -1,0 +1,8 @@
+# Site block for the server's Caddy (/etc/caddy). Use the environment's API domain and APP_PORT.
+api.example.com {
+  encode zstd gzip
+  request_body {
+    max_size 12MB
+  }
+  reverse_proxy 127.0.0.1:3200
+}
