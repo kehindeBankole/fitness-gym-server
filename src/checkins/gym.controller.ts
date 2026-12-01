@@ -1,5 +1,6 @@
 import {
   Body,
+  Delete,
   Controller,
   Get,
   Patch,
@@ -21,10 +22,15 @@ const updateSchema = z
     name: z.string().trim().min(1).max(80).optional(),
     lat: z.number().min(-90).max(90).optional(),
     lng: z.number().min(-180).max(180).optional(),
+    locationName: z.string().trim().min(1).max(200).optional(),
     radiusM: z.number().int().min(50).max(300).optional(),
   })
   .refine((v) => (v.lat === undefined) === (v.lng === undefined), {
     message: 'Send lat and lng together.',
+  })
+  .refine((v) => v.lat === undefined || v.locationName !== undefined, {
+    path: ['locationName'],
+    message: 'Name the location when you set it.',
   });
 
 @Controller('gym')
@@ -46,6 +52,7 @@ export class GymController {
       name: g.name,
       lat: g.lat,
       lng: g.lng,
+      locationName: g.locationName,
       radiusM: g.radiusM,
       checkInReady: g.lat !== null && g.lng !== null,
       doorCode: await this.gym.doorCode(),
@@ -59,6 +66,16 @@ export class GymController {
     @CurrentUser() user: AuthUser,
   ) {
     await this.gym.update(body, user.id);
+    return this.get();
+  }
+
+  @Can(Roles, 'admin')
+  @Delete('location')
+  async resetLocation(@CurrentUser() user: AuthUser) {
+    await this.gym.update(
+      { lat: null, lng: null, locationName: null },
+      user.id,
+    );
     return this.get();
   }
 

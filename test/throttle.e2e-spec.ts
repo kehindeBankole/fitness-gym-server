@@ -20,7 +20,7 @@ describe('Door check-in throttle', () => {
     await http
       .patch('/gym')
       .set('Authorization', admin)
-      .send({ lat: 6.4474, lng: 3.4553 })
+      .send({ lat: 6.4474, lng: 3.4553, locationName: 'Test gym' })
       .expect(200);
     const res = await http
       .post('/auth/signup')

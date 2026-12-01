@@ -161,6 +161,7 @@ export const gym = pgTable('gym', {
   name: text().notNull().default('Fitness Gym'),
   lat: doublePrecision(),
   lng: doublePrecision(),
+  locationName: text(),
   radiusM: integer().notNull().default(100),
   doorCodeVersion: integer().notNull().default(1),
   updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),

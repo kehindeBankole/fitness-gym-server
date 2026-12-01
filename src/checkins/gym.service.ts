@@ -10,8 +10,9 @@ import { makeDoorCode } from './door-code.js';
 
 export interface GymUpdate {
   name?: string;
-  lat?: number;
-  lng?: number;
+  lat?: number | null;
+  lng?: number | null;
+  locationName?: string | null;
   radiusM?: number;
 }
 

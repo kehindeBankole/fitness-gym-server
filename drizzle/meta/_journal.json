@@ -22,6 +22,13 @@
       "when": 1796135449895,
       "tag": "0002_staff_deactivation",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796140412211,
+      "tag": "0003_gym_location_name",
+      "breakpoints": true
     }
   ]
 }

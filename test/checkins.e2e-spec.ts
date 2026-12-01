@@ -106,12 +106,38 @@ describe('Phase 2: door check-in', () => {
       .set('Authorization', admin)
       .send({ ...GYM, radiusM: 20 })
       .expect(400);
-    const set = await http
+    const unnamed = await http
       .patch('/gym')
       .set('Authorization', admin)
       .send(GYM)
+      .expect(400);
+    expect(unnamed.body.errors[0].field).toBe('locationName');
+    const set = await http
+      .patch('/gym')
+      .set('Authorization', admin)
+      .send({ ...GYM, locationName: 'Fitness Gym, Admiralty Way, Lekki' })
       .expect(200);
-    expect(set.body.checkInReady).toBe(true);
+    expect(set.body).toMatchObject({
+      checkInReady: true,
+      locationName: 'Fitness Gym, Admiralty Way, Lekki',
+    });
+
+    const reset = await http
+      .delete('/gym/location')
+      .set('Authorization', admin)
+      .expect(200);
+    expect(reset.body).toMatchObject({
+      checkInReady: false,
+      lat: null,
+      lng: null,
+      locationName: null,
+    });
+    await http.delete('/gym/location').set('Authorization', staff).expect(403);
+    await http
+      .patch('/gym')
+      .set('Authorization', admin)
+      .send({ ...GYM, locationName: 'Fitness Gym, Admiralty Way, Lekki' })
+      .expect(200);
     await http.get('/gym/info').expect(200, { name: 'Fitness Gym' });
   });
 

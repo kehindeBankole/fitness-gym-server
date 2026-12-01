@@ -1,0 +1,1 @@
+ALTER TABLE "gym" ADD COLUMN "location_name" text;
