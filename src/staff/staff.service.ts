@@ -36,6 +36,7 @@ export class StaffService {
   async list() {
     const creator = alias(users, 'creator');
     const roleSetter = alias(users, 'role_setter');
+    const deactivator = alias(users, 'deactivator');
     const rows = await this.db
       .select({
         user: users,
@@ -43,10 +44,13 @@ export class StaffService {
         creatorLast: creator.lastName,
         setterFirst: roleSetter.firstName,
         setterLast: roleSetter.lastName,
+        deactivatorFirst: deactivator.firstName,
+        deactivatorLast: deactivator.lastName,
       })
       .from(users)
       .leftJoin(creator, eq(creator.id, users.createdBy))
       .leftJoin(roleSetter, eq(roleSetter.id, users.roleSetBy))
+      .leftJoin(deactivator, eq(deactivator.id, users.deactivatedBy))
       .where(staffRoles)
       .orderBy(asc(users.firstName), asc(users.lastName));
     return rows.map((r) => ({
@@ -66,6 +70,13 @@ export class StaffService {
         ? { id: r.user.roleSetBy, name: `${r.setterFirst} ${r.setterLast}` }
         : null,
       roleSetAt: r.user.roleSetAt,
+      deactivatedBy: r.user.deactivatedBy
+        ? {
+            id: r.user.deactivatedBy,
+            name: `${r.deactivatorFirst} ${r.deactivatorLast}`,
+          }
+        : null,
+      deactivatedAt: r.user.deactivatedAt,
     }));
   }
 
@@ -150,7 +161,11 @@ export class StaffService {
     if (!active && target.role === 'admin') await this.assertAnotherAdmin(id);
     await this.db
       .update(users)
-      .set({ status: active ? 'active' : 'disabled' })
+      .set({
+        status: active ? 'active' : 'disabled',
+        deactivatedBy: active ? null : actorId,
+        deactivatedAt: active ? null : new Date(),
+      })
       .where(eq(users.id, id));
     if (!active) await this.sessions.revokeAll(id);
     this.logger.log(

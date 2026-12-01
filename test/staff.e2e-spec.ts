@@ -126,7 +126,11 @@ describe('Staff accounts', () => {
       .post(`/staff/${femiId}/deactivate`)
       .set('Authorization', ada)
       .expect(200);
-    expect(off.body.status).toBe('disabled');
+    expect(off.body).toMatchObject({
+      status: 'disabled',
+      deactivatedBy: { name: 'Ada Admin' },
+      deactivatedAt: expect.any(String),
+    });
     await http.get('/me').set('Authorization', again).expect(401);
     await http
       .post('/auth/login')

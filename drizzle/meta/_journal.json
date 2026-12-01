@@ -15,6 +15,13 @@
       "when": 1796134608078,
       "tag": "0001_staff_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796135449895,
+      "tag": "0002_staff_deactivation",
+      "breakpoints": true
     }
   ]
 }

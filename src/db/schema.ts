@@ -71,6 +71,8 @@ export const users = pgTable('users', {
   createdBy: uuid(),
   roleSetBy: uuid(),
   roleSetAt: timestamp({ withTimezone: true }),
+  deactivatedBy: uuid(),
+  deactivatedAt: timestamp({ withTimezone: true }),
   createdAt: createdAt(),
 });
 
