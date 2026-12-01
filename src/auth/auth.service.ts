@@ -39,7 +39,12 @@ export class AuthService {
           consentVersion: CONSENT_VERSION,
         })
         .returning();
-      return { id: user.id, email: user.email, role: user.role };
+      return {
+        id: user.id,
+        email: user.email,
+        role: user.role,
+        mustChangePassword: user.mustChangePassword,
+      };
     } catch (error) {
       if (isUniqueViolation(error)) {
         throw fieldError(
@@ -66,7 +71,12 @@ export class AuthService {
       .update(users)
       .set({ lastLoginAt: new Date() })
       .where(eq(users.id, user.id));
-    return { id: user.id, email: user.email, role: user.role };
+    return {
+      id: user.id,
+      email: user.email,
+      role: user.role,
+      mustChangePassword: user.mustChangePassword,
+    };
   }
 
   async changePassword(
@@ -81,7 +91,10 @@ export class AuthService {
     if (!(await this.hasher.verify(current, user?.passwordHash))) return false;
     await this.db
       .update(users)
-      .set({ passwordHash: await this.hasher.hash(next) })
+      .set({
+        passwordHash: await this.hasher.hash(next),
+        mustChangePassword: false,
+      })
       .where(eq(users.id, userId));
     return true;
   }

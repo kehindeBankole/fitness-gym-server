@@ -43,7 +43,12 @@ export class DrizzleSessionStore implements SessionStore {
     if (!row) return undefined;
     const user: AuthUser | null =
       row.user.status === 'active'
-        ? { id: row.user.id, email: row.user.email, role: row.user.role }
+        ? {
+            id: row.user.id,
+            email: row.user.email,
+            role: row.user.role,
+            mustChangePassword: row.user.mustChangePassword,
+          }
         : null;
     return { ...toRecord(row.session), extra: { user } };
   }

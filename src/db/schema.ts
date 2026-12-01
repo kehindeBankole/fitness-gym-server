@@ -67,6 +67,10 @@ export const users = pgTable('users', {
   consentAt: timestamp({ withTimezone: true }),
   consentVersion: text(),
   lastLoginAt: timestamp({ withTimezone: true }),
+  mustChangePassword: boolean().notNull().default(false),
+  createdBy: uuid(),
+  roleSetBy: uuid(),
+  roleSetAt: timestamp({ withTimezone: true }),
   createdAt: createdAt(),
 });
 

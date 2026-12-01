@@ -21,6 +21,7 @@ import { FilesModule } from './files/files.module.js';
 import { storageModule } from './files/storage.config.js';
 import { MembersModule } from './members/members.module.js';
 import { PlansController } from './plans/plans.controller.js';
+import { StaffModule } from './staff/staff.module.js';
 
 @Module({
   imports: [
@@ -47,6 +48,7 @@ import { PlansController } from './plans/plans.controller.js';
     AuthModule,
     MembersModule,
     CheckInsModule,
+    StaffModule,
   ],
   controllers: [AppController, PlansController],
   providers: [
