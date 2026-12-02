@@ -10,8 +10,10 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 
 const createdAt = () =>
   timestamp({ withTimezone: true }).notNull().defaultNow();
@@ -46,6 +48,12 @@ export const cancelReason = pgEnum('cancel_reason', [
   'health_or_injury',
   'other_gym',
   'other',
+]);
+
+export const paymentMethod = pgEnum('payment_method', [
+  'cash',
+  'transfer',
+  'pos',
 ]);
 
 export const memberNoSeq = pgSequence('member_no_seq');
@@ -195,3 +203,40 @@ export const checkIns = pgTable(
 
 export type Gym = typeof gym.$inferSelect;
 export type CheckIn = typeof checkIns.$inferSelect;
+
+export const payments = pgTable(
+  'payments',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    membershipId: uuid()
+      .notNull()
+      .references(() => memberships.id, { onDelete: 'cascade' }),
+    memberId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    amountMinor: integer().notNull(),
+    currency: text().notNull(),
+    method: paymentMethod().notNull(),
+    paidOn: date().notNull(),
+    reference: text(),
+    note: text(),
+    evidenceKey: text(),
+    evidenceType: text(),
+    recordedBy: uuid()
+      .notNull()
+      .references(() => users.id),
+    voidedBy: uuid().references(() => users.id),
+    voidedAt: timestamp({ withTimezone: true }),
+    voidReason: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index().on(t.memberId),
+    index().on(t.paidOn),
+    uniqueIndex('payments_one_live_per_membership')
+      .on(t.membershipId)
+      .where(sql`voided_at is null`),
+  ],
+);
+
+export type Payment = typeof payments.$inferSelect;

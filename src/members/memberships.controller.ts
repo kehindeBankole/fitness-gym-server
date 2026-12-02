@@ -5,6 +5,7 @@ import { z } from 'zod';
 import type { AuthUser } from '../auth/auth.types.js';
 import { Roles } from '../auth/roles.policy.js';
 import { cancelReason } from '../db/schema.js';
+import { paymentDetails } from '../payments/payments.schemas.js';
 import { MembershipsService } from './memberships.service.js';
 
 const id = { schema: z.uuid() };
@@ -14,6 +15,7 @@ const dryRunQuery = {
     .transform((q) => q.dryRun === 'true'),
 };
 const planStart = z.object({ planId: z.uuid(), startsAt: z.iso.date() });
+const changePlanBody = planStart.extend({ payment: paymentDetails.optional() });
 
 @Can(Roles, 'admin')
 @Controller('memberships/:id')
@@ -86,7 +88,7 @@ export class MembershipsController {
   @Post('change-plan')
   changePlan(
     @Param('id', id) membershipId: string,
-    @Body({ schema: planStart }) body: z.infer<typeof planStart>,
+    @Body({ schema: changePlanBody }) body: z.infer<typeof changePlanBody>,
     @Query(dryRunQuery) dryRun: boolean,
     @CurrentUser() user: AuthUser,
   ) {

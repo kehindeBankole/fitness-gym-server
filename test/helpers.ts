@@ -19,7 +19,7 @@ export async function createApp(): Promise<INestApplication> {
 export async function resetDatabase() {
   const db = drizzle(process.env.DATABASE_URL!, { casing: 'snake_case' });
   await db.execute(
-    sql`TRUNCATE check_ins, gym, member_notes, memberships, plans, sessions, users RESTART IDENTITY CASCADE; ALTER SEQUENCE member_no_seq RESTART`,
+    sql`TRUNCATE check_ins, gym, member_notes, payments, memberships, plans, sessions, users RESTART IDENTITY CASCADE; ALTER SEQUENCE member_no_seq RESTART`,
   );
   return db;
 }

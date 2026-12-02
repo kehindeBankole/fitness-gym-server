@@ -234,6 +234,17 @@ describe('Phase 1: auth, plans, members, memberships', () => {
       .expect(200);
     expect(still.body.currentMembership.status).toBe('pending');
 
+    const unpaid = await http
+      .post(`/memberships/${membershipId}/approve`)
+      .set('Authorization', admin)
+      .send({ planId: monthly.id, startsAt })
+      .expect(422);
+    expect(unpaid.body.code).toBe('payment_required');
+    await http
+      .post(`/memberships/${membershipId}/payment`)
+      .set('Authorization', staff)
+      .send({ method: 'cash' })
+      .expect(201);
     await http
       .post(`/memberships/${membershipId}/approve`)
       .set('Authorization', admin)
@@ -330,11 +341,18 @@ describe('Phase 1: auth, plans, members, memberships', () => {
       newEndsAt: periodEnd(startsAt, 3, 'month'),
     });
 
-    const next = await http
+    const noPayment = await http
       .post(`/memberships/${membershipId}/change-plan`)
       .set('Authorization', admin)
       .send({ planId: quarterly.id, startsAt })
+      .expect(400);
+    expect(noPayment.body.errors[0].field).toBe('payment');
+    const next = await http
+      .post(`/memberships/${membershipId}/change-plan`)
+      .set('Authorization', admin)
+      .send({ planId: quarterly.id, startsAt, payment: { method: 'transfer' } })
       .expect(200);
+    expect(next.body.paymentId).toEqual(expect.any(String));
     const detail = await http
       .get(`/members/${memberId}`)
       .set('Authorization', admin)

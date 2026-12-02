@@ -1,4 +1,5 @@
 import {
+  HttpStatus,
   Injectable,
   Logger,
   NotFoundException,
@@ -14,6 +15,7 @@ import {
   today,
   type IsoDate,
 } from '../common/dates.js';
+import { fieldError } from '../common/field-errors.js';
 import type { Env } from '../config.js';
 import type { Database, Tx } from '../db/database.js';
 import {
@@ -22,6 +24,8 @@ import {
   type Membership,
   type Plan,
 } from '../db/schema.js';
+import { insertPayment, livePayment } from '../payments/record-payment.js';
+import type { PaymentDetails } from '../payments/payments.schemas.js';
 import { effectiveStatus } from './membership-view.js';
 
 export type CancelReason = NonNullable<Membership['cancelReason']>;
@@ -102,6 +106,19 @@ export class MembershipsService {
         plan.durationUnit,
       );
       if (dryRun) return { newStartsAt: input.startsAt, newEndsAt: endsAt };
+      const payment = await livePayment(tx, m.id);
+      if (!payment)
+        throw new UnprocessableEntityException({
+          statusCode: 422,
+          code: 'payment_required',
+          message: 'Record the payment before approving this membership.',
+        });
+      if (payment.amountMinor !== plan.priceMinor)
+        throw new UnprocessableEntityException({
+          statusCode: 422,
+          code: 'payment_amount_mismatch',
+          message: `The recorded payment does not match the ${plan.name} price. Void it and record the payment again.`,
+        });
       return this.save(
         tx,
         m,
@@ -211,7 +228,7 @@ export class MembershipsService {
 
   changePlan(
     id: string,
-    input: { planId: string; startsAt: IsoDate },
+    input: { planId: string; startsAt: IsoDate; payment?: PaymentDetails },
     actorId: string,
     dryRun: boolean,
   ) {
@@ -234,6 +251,12 @@ export class MembershipsService {
       );
       if (dryRun)
         return { currentEndsAt, newStartsAt: input.startsAt, newEndsAt };
+      if (!input.payment)
+        throw fieldError(
+          HttpStatus.BAD_REQUEST,
+          'Check the highlighted fields.',
+          [{ field: 'payment', code: 'required' }],
+        );
 
       const [next] = await tx
         .insert(memberships)
@@ -254,7 +277,15 @@ export class MembershipsService {
         `replaced by ${next.id}`,
         actorId,
       );
-      return next;
+      const payment = await insertPayment(
+        tx,
+        next,
+        { amountMinor: plan.priceMinor, currency: plan.currency },
+        input.payment,
+        day,
+        actorId,
+      );
+      return { ...next, paymentId: payment.id };
     });
   }
 }

@@ -25,6 +25,7 @@ import {
 } from 'drizzle-orm';
 import { CheckInsService } from '../checkins/checkins.service.js';
 import { PhotosService } from '../files/photos.service.js';
+import { PaymentsService } from '../payments/payments.service.js';
 import { isUniqueViolation } from '../auth/auth.service.js';
 import { fieldError } from '../common/field-errors.js';
 import { addDays, today } from '../common/dates.js';
@@ -53,6 +54,7 @@ export class MembersService {
     @InjectDrizzle() private readonly db: Database,
     private readonly photos: PhotosService,
     private readonly checkIns: CheckInsService,
+    private readonly payments: PaymentsService,
     config: ConfigService<Env, true>,
   ) {
     this.timeZone = config.get('GYM_TIMEZONE', { infer: true });
@@ -225,9 +227,14 @@ export class MembersService {
       .orderBy(desc(memberships.createdAt));
 
     const day = this.today();
-    const views = periods.map((p) =>
-      toMembershipView(p.membership, p.planName, p.approver, day),
-    );
+    const payments = await this.payments.forMember(memberId);
+    const views = periods.map((p) => ({
+      ...toMembershipView(p.membership, p.planName, p.approver, day),
+      paymentId:
+        payments.find(
+          (pay) => pay.membershipId === p.membership.id && !pay.voided,
+        )?.id ?? null,
+    }));
     const currentMembership =
       views[periods.findIndex((p) => p.membership.replacedById === null)] ??
       null;
@@ -247,6 +254,7 @@ export class MembersService {
       memberSince: user.createdAt,
       currentMembership,
       memberships: views,
+      payments,
       checkIns: await this.checkIns.recent(user.id),
       stats: {
         ...(await this.checkIns.stats(user.id)),

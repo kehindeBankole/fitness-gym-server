@@ -45,6 +45,11 @@ describe('Phase 2: door check-in', () => {
       .send({ planId })
       .expect(200);
     await http
+      .post(`/memberships/${req.body.currentMembership.id}/payment`)
+      .set('Authorization', staff)
+      .send({ method: 'cash' })
+      .expect(201);
+    await http
       .post(`/memberships/${req.body.currentMembership.id}/approve`)
       .set('Authorization', admin)
       .send({ planId, startsAt: today('Africa/Lagos') })
