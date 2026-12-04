@@ -267,6 +267,23 @@ export class PaymentsService {
       );
   }
 
+  async forMemberSelf(memberId: string) {
+    const rows = await this.select()
+      .where(eq(payments.memberId, memberId))
+      .orderBy(desc(payments.paidOn), desc(payments.createdAt));
+    return rows.map(({ payment: p, planName }) => ({
+      id: p.id,
+      membershipId: p.membershipId,
+      planName,
+      amountMinor: p.amountMinor,
+      currency: p.currency,
+      method: p.method,
+      paidOn: p.paidOn,
+      reference: p.reference,
+      voided: p.voidedAt !== null,
+    }));
+  }
+
   async list(query: ListPaymentsQuery) {
     const filters: (SQL | undefined)[] = [
       query.from ? gte(payments.paidOn, query.from) : undefined,

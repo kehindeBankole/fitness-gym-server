@@ -238,12 +238,66 @@ describe('Payments', () => {
       .expect(201);
   });
 
+  it('shows members only their own, live payments, without staff-only fields', async () => {
+    const m = await pendingMember('ada.member@example.com');
+    const first = await http
+      .post(`/memberships/${m.membershipId}/payment`)
+      .set('Authorization', staff)
+      .send({ method: 'cash', note: 'Staff-only note' })
+      .expect(201);
+    await http
+      .post(`/payments/${first.body.id}/void`)
+      .set('Authorization', admin)
+      .send({ reason: 'Counted twice' })
+      .expect(200);
+    const live = await http
+      .post(`/memberships/${m.membershipId}/payment`)
+      .set('Authorization', staff)
+      .send({ method: 'transfer', reference: 'REF-1', note: 'Staff-only note' })
+      .expect(201);
+    await http
+      .post(`/payments/${live.body.id}/evidence`)
+      .set('Authorization', staff)
+      .attach('evidence', PNG, 'receipt.png')
+      .expect(200);
+
+    const mine = await http
+      .get('/me/payments')
+      .set('Authorization', m.cookie)
+      .expect(200);
+    expect(mine.body).toEqual([
+      {
+        id: live.body.id,
+        membershipId: m.membershipId,
+        planName: 'Monthly',
+        amountMinor: 2_500_000,
+        currency: 'NGN',
+        method: 'transfer',
+        paidOn: today('Africa/Lagos'),
+        reference: 'REF-1',
+        voided: false,
+      },
+      expect.objectContaining({ id: first.body.id, voided: true }),
+    ]);
+    expect(Object.keys(mine.body[1])).not.toContain('voidReason');
+    const me = await http.get('/me').set('Authorization', m.cookie).expect(200);
+    expect(me.body.member.payments).toBeUndefined();
+    await http.get('/me/payments').set('Authorization', staff).expect(403);
+    await http.get('/payments').set('Authorization', m.cookie).expect(403);
+
+    await http
+      .post(`/payments/${live.body.id}/void`)
+      .set('Authorization', admin)
+      .send({ reason: 'cleanup' })
+      .expect(200);
+  });
+
   it('lists payments with filters and totals that leave out voided ones', async () => {
     const all = await http
       .get('/payments')
       .set('Authorization', staff)
       .expect(200);
-    expect(all.body.total).toBe(5);
+    expect(all.body.total).toBe(7);
     expect(all.body.totals).toMatchObject({
       count: 4,
       amountMinor: 4 * 2_500_000,

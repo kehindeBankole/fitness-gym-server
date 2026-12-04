@@ -25,6 +25,7 @@ import { fieldError } from '../common/field-errors.js';
 import { PhotosService } from '../files/photos.service.js';
 import { CheckInsService } from '../checkins/checkins.service.js';
 import { MembersService } from '../members/members.service.js';
+import { PaymentsService } from '../payments/payments.service.js';
 import { z } from 'zod';
 import {
   changePasswordSchema,
@@ -43,6 +44,7 @@ export class MeController {
     private readonly sessions: SessionService,
     private readonly photos: PhotosService,
     private readonly checkIns: CheckInsService,
+    private readonly payments: PaymentsService,
   ) {}
 
   @Can(Roles, 'member')
@@ -75,7 +77,7 @@ export class MeController {
   @Get()
   async me(@CurrentUser() user: AuthUser) {
     if (user.role !== 'member') return { user, member: null };
-    return { user, member: await this.members.findOne(user.id) };
+    return { user, member: await this.own(user.id) };
   }
 
   @Can(Roles, 'member')
@@ -85,17 +87,31 @@ export class MeController {
     @Body({ schema: updateMeSchema }) body: Record<string, string | undefined>,
   ) {
     await this.members.updateProfile(user.id, body, user.id);
-    return this.members.findOne(user.id);
+    return this.own(user.id);
   }
 
   @Can(Roles, 'member')
   @HttpCode(200)
   @Post('membership-request')
-  requestMembership(
+  async requestMembership(
     @CurrentUser() user: AuthUser,
     @Body({ schema: membershipRequestSchema }) body: { planId: string },
   ) {
-    return this.members.requestMembership(user.id, body.planId);
+    await this.members.requestMembership(user.id, body.planId);
+    return this.own(user.id);
+  }
+
+  @Can(Roles, 'member')
+  @Get('payments')
+  myPayments(@CurrentUser() user: AuthUser) {
+    return this.payments.forMemberSelf(user.id);
+  }
+
+  // The staff view of payments carries notes, void reasons and staff names.
+  private async own(memberId: string) {
+    const { payments: _staffView, ...member } =
+      await this.members.findOne(memberId);
+    return member;
   }
 
   @Can(Roles, 'signedIn')
