@@ -14,8 +14,11 @@ import {
   desc,
   eq,
   gte,
+  ilike,
+  inArray,
   isNull,
   lte,
+  or,
   sql,
   sum,
   type SQL,
@@ -250,12 +253,29 @@ export class PaymentsService {
     return Promise.all(rows.map((r) => this.view(r)));
   }
 
+  private membersMatching(q: string) {
+    const term = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
+    return this.db
+      .select({ id: users.id })
+      .from(users)
+      .where(
+        or(
+          ilike(sql`${users.firstName} || ' ' || ${users.lastName}`, term),
+          ilike(users.email, term),
+          ilike(sql`'FG-' || lpad(${users.memberNo}::text, 6, '0')`, term),
+        ),
+      );
+  }
+
   async list(query: ListPaymentsQuery) {
     const filters: (SQL | undefined)[] = [
       query.from ? gte(payments.paidOn, query.from) : undefined,
       query.to ? lte(payments.paidOn, query.to) : undefined,
       query.method ? eq(payments.method, query.method) : undefined,
       query.memberId ? eq(payments.memberId, query.memberId) : undefined,
+      query.q
+        ? inArray(payments.memberId, this.membersMatching(query.q))
+        : undefined,
     ];
     const where = and(...filters);
     const live = and(where, isNull(payments.voidedAt));

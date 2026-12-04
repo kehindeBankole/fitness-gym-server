@@ -10,6 +10,7 @@ export const paymentDetails = z.object({
 export type PaymentDetails = z.infer<typeof paymentDetails>;
 
 export const listPaymentsQuery = z.object({
+  q: z.string().trim().max(100).optional(),
   from: z.iso.date().optional(),
   to: z.iso.date().optional(),
   method: z.enum(paymentMethod.enumValues).optional(),

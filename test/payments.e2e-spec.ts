@@ -263,5 +263,29 @@ describe('Payments', () => {
       .set('Authorization', staff)
       .expect(200);
     expect(none.body.total).toBe(0);
+
+    const byName = await http
+      .get('/payments?q=ife%20kemi')
+      .set('Authorization', staff)
+      .expect(200);
+    expect(byName.body.items).toHaveLength(1);
+    expect(byName.body.totals.amountMinor).toBe(2_500_000);
+    const memberNo = byName.body.items[0].member.memberNo.toLowerCase();
+    const byNo = await http
+      .get(`/payments?q=${memberNo}&method=pos`)
+      .set('Authorization', staff)
+      .expect(200);
+    expect(byNo.body.total).toBe(1);
+    const byEmail = await http
+      .get('/payments?q=BAYO@EXAMPLE')
+      .set('Authorization', staff)
+      .expect(200);
+    expect(byEmail.body.total).toBe(2);
+    expect(byEmail.body.totals.count).toBe(1);
+    const noMatch = await http
+      .get('/payments?q=100%25')
+      .set('Authorization', staff)
+      .expect(200);
+    expect(noMatch.body.total).toBe(0);
   });
 });
